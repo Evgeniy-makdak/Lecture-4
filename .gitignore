@@ -1,0 +1,7 @@
+__pycache__/
+_diagrams_tmp_lecture4/
+_diagrams_tmp_lecture4_pdf/
+_source_extract.txt
+*.pyc
+.DS_Store
+~$*
