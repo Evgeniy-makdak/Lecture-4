@@ -272,8 +272,8 @@ def draw_em_spectrum_pil():
 
     # Полоса спектра
     y0, y1 = 90, 150
-    # UV
-    d.rectangle([(30, y0), (140, y1)], fill="#7b1fa2", outline="#4a148c", width=1)
+    # UV — «холодный» синий
+    d.rectangle([(30, y0), (140, y1)], fill="#1565c0", outline="#0d47a3", width=1)
     d.text((55, y0 + 18), "УФ", fill="white", font=f)
     # Visible rainbow-ish
     colors = ["#9c27b0", "#3f51b5", "#03a9f4", "#4caf50", "#ffeb3b", "#ff9800", "#f44336"]
@@ -283,27 +283,38 @@ def draw_em_spectrum_pil():
         d.rectangle([(x, y0), (x + w, y1)], fill=c, outline=c)
         x += w
     d.text((165, y0 + 18), "видимый", fill="white", font=f)
-    # IR
+    # IR — «тёплый» красный
     d.rectangle([(320, y0), (550, y1)], fill="#bf360c", outline="#870000", width=1)
     d.text((400, y0 + 18), "ИК", fill="white", font=f)
 
-    d.text((40, 160), "<380 нм", fill="#7b1fa2", font=fs)
+    d.text((40, 160), "<380 нм", fill="#1565c0", font=fs)
     d.text((175, 160), "380–700 нм", fill="#333", font=fs)
     d.text((400, 160), ">700 нм", fill="#bf360c", font=fs)
 
     # Markers
-    d.ellipse([(55, 200), (70, 215)], fill="#7b1fa2")
-    d.text((80, 198), "УФ стереолитография ~355 нм", fill="#333", font=fs)
+    d.ellipse([(55, 200), (70, 215)], fill="#1565c0")
+    d.text((80, 198), "УФ стереолитография ~355 нм", fill="#1565c0", font=fs)
     d.ellipse([(200, 230), (215, 245)], fill="#4caf50")
-    d.text((225, 228), "Зелёный ~515–532 нм (Al/Cu)", fill="#333", font=fs)
+    d.text((225, 228), "Зелёный ~515–532 нм (Al/Cu)", fill="#2e7d32", font=fs)
     d.ellipse([(360, 200), (375, 215)], fill="#e64a19")
-    d.text((385, 198), "Волокно ~1070 нм", fill="#333", font=fs)
+    d.text((385, 198), "Волокно ~1070 нм", fill="#e64a19", font=fs)
     d.ellipse([(470, 230), (485, 245)], fill="#870000")
-    d.text((40, 268), "CO₂ ~10,6 мкм (10600 нм) — дальний ИК", fill="#333", font=fs)
+    d.text((40, 268), "CO₂ ~10,6 мкм (10600 нм) — дальний ИК", fill="#bf360c", font=fs)
 
     d.rectangle([(30, 300), (550, 370)], outline="#ccc", width=1)
-    d.text((40, 310), "Волоконный (Yb): ~1070 нм |  CO₂: 10,6 мкм |  УФ стереолитография: ~355 нм", fill="#1565c0", font=fs)
-    d.text((40, 338), "Выбор диапазона = выбор механизма взаимодействия с материалом", fill="#c62828", font=fs)
+    # ИК-источники — красным, УФ — синим (не одной строкой одним цветом)
+    x = 40
+    y = 310
+    d.text((x, y), "Волоконный (Yb): ~1070 нм", fill="#e64a19", font=fs)
+    x += _tw(d, "Волоконный (Yb): ~1070 нм", fs)
+    d.text((x, y), "  |  ", fill="#666", font=fs)
+    x += _tw(d, "  |  ", fs)
+    d.text((x, y), "CO₂: 10,6 мкм", fill="#e64a19", font=fs)
+    x += _tw(d, "CO₂: 10,6 мкм", fs)
+    d.text((x, y), "  |  ", fill="#666", font=fs)
+    x += _tw(d, "  |  ", fs)
+    d.text((x, y), "УФ стереолитография: ~355 нм", fill="#1565c0", font=fs)
+    d.text((40, 338), "Выбор диапазона = выбор механизма взаимодействия с материалом", fill="#555", font=fs)
     return img
 
 
@@ -315,23 +326,23 @@ def draw_two_mechanisms_pil():
 
     d.text((12, 6), "Два механизма: фотохимия и тепло", fill="#333", font=fh)
 
-    # Left: photochemical barrier
-    d.rectangle([(15, 40), (285, 380)], outline="#7b1fa2", width=2)
-    d.text((35, 50), "1. Фотохимический (УФ)", fill="#7b1fa2", font=f)
+    # Left: photochemical barrier — УФ = синий
+    d.rectangle([(15, 40), (285, 380)], outline="#1565c0", width=2)
+    d.text((35, 50), "1. Фотохимический (УФ)", fill="#1565c0", font=f)
     # barrier
-    d.line([(50, 280), (50, 120), (120, 120), (120, 200), (220, 200), (220, 280)], fill="#7b1fa2", width=2)
-    d.text((125, 95), "барьер", fill="#7b1fa2", font=fs)
+    d.line([(50, 280), (50, 120), (120, 120), (120, 200), (220, 200), (220, 280)], fill="#1565c0", width=2)
+    d.text((125, 95), "барьер", fill="#1565c0", font=fs)
     # photon arrow over barrier
-    d.line([(80, 260), (160, 90)], fill="#e64a19", width=2)
-    d.polygon([(155, 100), (168, 85), (148, 88)], fill="#e64a19")
-    d.text((150, 70), "1 УФ-фотон", fill="#e64a19", font=fs)
+    d.line([(80, 260), (160, 90)], fill="#1565c0", width=2)
+    d.polygon([(155, 100), (168, 85), (148, 88)], fill="#1565c0")
+    d.text((150, 70), "1 УФ-фотон", fill="#1565c0", font=fs)
     d.text((35, 300), "E_ph >= E_активации", fill="#333", font=fs)
     d.text((35, 322), "разрыв связи -> радикалы", fill="#666", font=fs)
     d.text((35, 344), "полимеризация (стереолитография)", fill="#666", font=fs)
 
-    # Right: thermal heating
+    # Right: thermal heating — ИК = красный
     d.rectangle([(295, 40), (565, 380)], outline="#e64a19", width=2)
-    d.text((315, 50), "2. Тепловой (IR)", fill="#e64a19", font=f)
+    d.text((315, 50), "2. Тепловой (ИК)", fill="#e64a19", font=f)
     # T(t) rising curve
     pts = [(330, 260), (370, 240), (410, 200), (450, 160), (500, 120), (540, 100)]
     d.line(pts, fill="#e64a19", width=2)
@@ -396,21 +407,22 @@ def draw_laser_choice_pil():
 
     d.text((12, 6), "Выбор лазера и обход проблемы алюминия", fill="#333", font=fh)
 
-    d.rectangle([(15, 40), (280, 200)], outline="#1565c0", width=2)
-    d.text((25, 50), "СЛП (металлы)", fill="#1565c0", font=f)
+    # СЛП / волоконный ИК — красный; стереолитография / УФ — синий
+    d.rectangle([(15, 40), (280, 200)], outline="#e64a19", width=2)
+    d.text((25, 50), "СЛП (металлы)", fill="#e64a19", font=f)
     d.text((25, 80), "Волоконный ~1 мкм", fill="#333", font=fs)
     d.text((25, 105), "— A достаточно для Fe/Ti/Ni", fill="#666", font=fs)
     d.text((25, 128), "— M² ~ 1,2–1,5 (качество пучка)", fill="#666", font=fs)
     d.text((25, 151), "— волокно, компактность", fill="#666", font=fs)
 
-    d.rectangle([(300, 40), (565, 200)], outline="#7b1fa2", width=2)
-    d.text((310, 50), "стереолитография (полимеры)", fill="#7b1fa2", font=f)
+    d.rectangle([(300, 40), (565, 200)], outline="#1565c0", width=2)
+    d.text((310, 50), "стереолитография (полимеры)", fill="#1565c0", font=f)
     d.text((310, 80), "УФ ~355 нм", fill="#333", font=fs)
     d.text((310, 105), "— фотоинициация", fill="#666", font=fs)
     d.text((310, 128), "— не нагрев, а химия", fill="#666", font=fs)
 
-    d.rectangle([(15, 220), (565, 380)], outline="#e64a19", width=2)
-    d.text((25, 230), "Алюминий при 1 мкм: низкое A + высокая теплопроводность", fill="#e64a19", font=f)
+    d.rectangle([(15, 220), (565, 380)], outline="#bf360c", width=2)
+    d.text((25, 230), "Алюминий при 1 мкм: низкое A + высокая теплопроводность", fill="#bf360c", font=f)
     d.text((25, 265), "1) Зелёный лазер 515–532 нм (выше A)", fill="#333", font=fs)
     d.text((25, 290), "2) Подогрев платформы 150–200 °C", fill="#333", font=fs)
     d.text((25, 315), "3) Выше плотность мощности", fill="#333", font=fs)
