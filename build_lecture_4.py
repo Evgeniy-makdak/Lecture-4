@@ -234,23 +234,23 @@ def draw_photon_energy_pil():
     x = _draw_sup(d, x, 58, "10", "-19", fs, "#666")
     d.text((x, 58), " Дж", fill="#666", font=fs)
 
-    # Две колонки
-    d.rectangle([(20, 100), (270, 340)], outline="#1565c0", width=2)
-    d.rectangle([(300, 100), (550, 340)], outline="#e64a19", width=2)
+    # Две колонки: ИК — «тёплый» красный, УФ — «холодный» синий
+    d.rectangle([(20, 100), (270, 340)], outline="#e64a19", width=2)
+    d.rectangle([(300, 100), (550, 340)], outline="#1565c0", width=2)
 
-    d.text((40, 115), "Волоконный лазер", fill="#1565c0", font=f)
+    d.text((40, 115), "Волоконный лазер", fill="#e64a19", font=f)
     x = 40
     x = _draw_greek(d, x, 145, "\u03bb", fs, "#333")
     d.text((x, 145), " = 1070 нм  (ближний ИК)", fill="#333", font=fs)
-    d.text((40, 175), "E ≈ 1,16 эВ", fill="#1565c0", font=fh)
+    d.text((40, 175), "E ≈ 1,16 эВ", fill="#e64a19", font=fh)
     d.text((40, 210), "Тепловое взаимодействие", fill="#666", font=fs)
     d.text((40, 235), "плавление металлов (СЛП)", fill="#666", font=fs)
 
-    d.text((320, 115), "УФ-лазер (стереолитография)", fill="#e64a19", font=f)
+    d.text((320, 115), "УФ-лазер (стереолитография)", fill="#1565c0", font=f)
     x = 320
     x = _draw_greek(d, x, 145, "\u03bb", fs, "#333")
     d.text((x, 145), " = 355 нм  (УФ)", fill="#333", font=fs)
-    d.text((320, 175), "E ≈ 3,5 эВ", fill="#e64a19", font=fh)
+    d.text((320, 175), "E ≈ 3,5 эВ", fill="#1565c0", font=fh)
     d.text((320, 210), "Фотохимия / разрыв связей", fill="#666", font=fs)
     d.text((320, 235), "стереолитография / смолы", fill="#666", font=fs)
 
