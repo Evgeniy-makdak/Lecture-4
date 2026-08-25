@@ -90,10 +90,16 @@ def _pil_font(size=14, bold=False):
 
 
 def _tw(d, text, font):
+    text = _pil_safe(text)
     try:
         return int(d.textlength(text, font=font))
     except Exception:
         return len(text) * 7
+
+
+def _draw_text(d, xy, text, fill, font):
+    """Единая точка вывода текста на PIL-схемах (безопасная кодировка)."""
+    d.text(xy, _pil_safe(text), fill=fill, font=font)
 
 
 def _draw_sup(d, x, y, base, sup, font, color="#333"):
@@ -165,12 +171,25 @@ def pretty_math(text):
     t = text
     t = t.replace("lambda", "λ").replace("Lambda", "λ")
     t = t.replace("Delta E", "ΔE")
-    # степени через unicode, где Calibri/Cambria обычно справляются
-    def _to_sup(m):
-        s = m.group(1)
-        table = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
-        return s.translate(table)
-    t = re.sub(r"\^(-?\d+)", _to_sup, t)
+    # Индексы/степени Unicode часто дают □ в Calibri на слайдах — пишем ASCII
+    t = t.replace("CO₂", "CO2").replace("CO₂", "CO2")
+    t = t.replace("M²", "M2").replace("M²", "M2")
+    t = t.translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789"))
+    t = t.translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-"))
+    # степени через ^ оставляем как есть или упрощаем
+    def _to_plain(m):
+        return m.group(1)
+    t = re.sub(r"\^(-?\d+)", _to_plain, t)
+    return t
+
+
+def _pil_safe(text):
+    """Текст для PIL-схем: без Unicode-индексов (иначе □ в части TTF)."""
+    if not text:
+        return text
+    t = str(text).replace("CO₂", "CO2").replace("M²", "M2")
+    t = t.translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789"))
+    t = t.translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-"))
     return t
 
 
@@ -215,50 +234,50 @@ def draw_photon_energy_pil():
     d = ImageDraw.Draw(img)
     fh, f, fs = _pil_font(14, True), _pil_font(12), _pil_font(10)
 
-    d.text((12, 8), "Энергия фотона и длина волны", fill="#333", font=fh)
+    _draw_text(d, (12, 8), "Энергия фотона и длина волны", fill="#333", font=fh)
     # E = h·ν = h·c / λ
     x = 12
-    d.text((x, 36), "E = h·", fill="#1565c0", font=f)
+    _draw_text(d, (x, 36), "E = h·", fill="#1565c0", font=f)
     x += _tw(d, "E = h·", f)
     x = _draw_greek(d, x, 36, "\u03bd", f, "#1565c0")
-    d.text((x, 36), " = h·c / ", fill="#1565c0", font=f)
+    _draw_text(d, (x, 36), " = h·c / ", fill="#1565c0", font=f)
     x += _tw(d, " = h·c / ", f)
     _draw_greek(d, x, 36, "\u03bb", f, "#1565c0")
     # h ≈ 6,63×10⁻³⁴ Дж·с; 1 эВ ≈ 1,6×10⁻¹⁹ Дж
     x = 12
-    d.text((x, 58), "h ≈ 6,63×", fill="#666", font=fs)
+    _draw_text(d, (x, 58), "h ≈ 6,63×", fill="#666", font=fs)
     x += _tw(d, "h ≈ 6,63×", fs)
     x = _draw_sup(d, x, 58, "10", "-34", fs, "#666")
-    d.text((x, 58), " Дж·с;  1 эВ ≈ 1,6×", fill="#666", font=fs)
+    _draw_text(d, (x, 58), " Дж·с;  1 эВ ≈ 1,6×", fill="#666", font=fs)
     x += _tw(d, " Дж·с;  1 эВ ≈ 1,6×", fs)
     x = _draw_sup(d, x, 58, "10", "-19", fs, "#666")
-    d.text((x, 58), " Дж", fill="#666", font=fs)
+    _draw_text(d, (x, 58), " Дж", fill="#666", font=fs)
 
     # Две колонки: ИК — «тёплый» красный, УФ — «холодный» синий
     d.rectangle([(20, 100), (270, 340)], outline="#e64a19", width=2)
     d.rectangle([(300, 100), (550, 340)], outline="#1565c0", width=2)
 
-    d.text((40, 115), "Волоконный лазер", fill="#e64a19", font=f)
+    _draw_text(d, (40, 115), "Волоконный лазер", fill="#e64a19", font=f)
     x = 40
     x = _draw_greek(d, x, 145, "\u03bb", fs, "#333")
-    d.text((x, 145), " = 1070 нм  (ближний ИК)", fill="#333", font=fs)
-    d.text((40, 175), "E ≈ 1,16 эВ", fill="#e64a19", font=fh)
-    d.text((40, 210), "Тепловое взаимодействие", fill="#666", font=fs)
-    d.text((40, 235), "плавление металлов (СЛП)", fill="#666", font=fs)
+    _draw_text(d, (x, 145), " = 1070 нм  (ближний ИК)", fill="#333", font=fs)
+    _draw_text(d, (40, 175), "E ≈ 1,16 эВ", fill="#e64a19", font=fh)
+    _draw_text(d, (40, 210), "Тепловое взаимодействие", fill="#666", font=fs)
+    _draw_text(d, (40, 235), "плавление металлов (СЛП)", fill="#666", font=fs)
 
-    d.text((320, 115), "УФ-лазер (стереолитография)", fill="#1565c0", font=f)
+    _draw_text(d, (320, 115), "УФ-лазер (стереолитография)", fill="#1565c0", font=f)
     x = 320
     x = _draw_greek(d, x, 145, "\u03bb", fs, "#333")
-    d.text((x, 145), " = 355 нм  (УФ)", fill="#333", font=fs)
-    d.text((320, 175), "E ≈ 3,5 эВ", fill="#1565c0", font=fh)
-    d.text((320, 210), "Фотохимия / разрыв связей", fill="#666", font=fs)
-    d.text((320, 235), "стереолитография / смолы", fill="#666", font=fs)
+    _draw_text(d, (x, 145), " = 355 нм  (УФ)", fill="#333", font=fs)
+    _draw_text(d, (320, 175), "E ≈ 3,5 эВ", fill="#1565c0", font=fh)
+    _draw_text(d, (320, 210), "Фотохимия / разрыв связей", fill="#666", font=fs)
+    _draw_text(d, (320, 235), "стереолитография / смолы", fill="#666", font=fs)
 
     x = 140
-    d.text((x, 360), "Короче ", fill="#c62828", font=fs)
+    _draw_text(d, (x, 360), "Короче ", fill="#c62828", font=fs)
     x += _tw(d, "Короче ", fs)
     x = _draw_greek(d, x, 360, "\u03bb", fs, "#c62828")
-    d.text((x, 360), ": больше энергия фотона", fill="#c62828", font=fs)
+    _draw_text(d, (x, 360), ": больше энергия фотона", fill="#c62828", font=fs)
     return img
 
 
@@ -268,13 +287,13 @@ def draw_em_spectrum_pil():
     d = ImageDraw.Draw(img)
     fh, f, fs = _pil_font(14, True), _pil_font(11), _pil_font(9)
 
-    d.text((12, 8), "Шкала излучений (технологический взгляд)", fill="#333", font=fh)
+    _draw_text(d, (12, 8), "Шкала излучений (технологический взгляд)", fill="#333", font=fh)
 
     # Полоса спектра
     y0, y1 = 90, 150
     # UV — «холодный» синий
     d.rectangle([(30, y0), (140, y1)], fill="#1565c0", outline="#0d47a3", width=1)
-    d.text((55, y0 + 18), "УФ", fill="white", font=f)
+    _draw_text(d, (55, y0 + 18), "УФ", fill="white", font=f)
     # Visible rainbow-ish
     colors = ["#9c27b0", "#3f51b5", "#03a9f4", "#4caf50", "#ffeb3b", "#ff9800", "#f44336"]
     x = 140
@@ -282,39 +301,39 @@ def draw_em_spectrum_pil():
     for c in colors:
         d.rectangle([(x, y0), (x + w, y1)], fill=c, outline=c)
         x += w
-    d.text((165, y0 + 18), "видимый", fill="white", font=f)
+    _draw_text(d, (165, y0 + 18), "видимый", fill="white", font=f)
     # IR — «тёплый» красный
     d.rectangle([(320, y0), (550, y1)], fill="#bf360c", outline="#870000", width=1)
-    d.text((400, y0 + 18), "ИК", fill="white", font=f)
+    _draw_text(d, (400, y0 + 18), "ИК", fill="white", font=f)
 
-    d.text((40, 160), "<380 нм", fill="#1565c0", font=fs)
-    d.text((175, 160), "380–700 нм", fill="#333", font=fs)
-    d.text((400, 160), ">700 нм", fill="#bf360c", font=fs)
+    _draw_text(d, (40, 160), "<380 нм", fill="#1565c0", font=fs)
+    _draw_text(d, (175, 160), "380–700 нм", fill="#333", font=fs)
+    _draw_text(d, (400, 160), ">700 нм", fill="#bf360c", font=fs)
 
     # Markers
     d.ellipse([(55, 200), (70, 215)], fill="#1565c0")
-    d.text((80, 198), "УФ стереолитография ~355 нм", fill="#1565c0", font=fs)
+    _draw_text(d, (80, 198), "УФ стереолитография ~355 нм", fill="#1565c0", font=fs)
     d.ellipse([(200, 230), (215, 245)], fill="#4caf50")
-    d.text((225, 228), "Зелёный ~515–532 нм (Al/Cu)", fill="#2e7d32", font=fs)
+    _draw_text(d, (225, 228), "Зелёный ~515–532 нм (Al/Cu)", fill="#2e7d32", font=fs)
     d.ellipse([(360, 200), (375, 215)], fill="#e64a19")
-    d.text((385, 198), "Волокно ~1070 нм", fill="#e64a19", font=fs)
+    _draw_text(d, (385, 198), "Волокно ~1070 нм", fill="#e64a19", font=fs)
     d.ellipse([(470, 230), (485, 245)], fill="#870000")
-    d.text((40, 268), "CO₂ ~10,6 мкм (10600 нм) — дальний ИК", fill="#bf360c", font=fs)
+    _draw_text(d, (40, 268), "CO₂ ~10,6 мкм (10600 нм) — дальний ИК", fill="#bf360c", font=fs)
 
     d.rectangle([(30, 300), (550, 370)], outline="#ccc", width=1)
     # ИК-источники — красным, УФ — синим (не одной строкой одним цветом)
     x = 40
     y = 310
-    d.text((x, y), "Волоконный (Yb): ~1070 нм", fill="#e64a19", font=fs)
+    _draw_text(d, (x, y), "Волоконный (Yb): ~1070 нм", fill="#e64a19", font=fs)
     x += _tw(d, "Волоконный (Yb): ~1070 нм", fs)
-    d.text((x, y), "  |  ", fill="#666", font=fs)
+    _draw_text(d, (x, y), "  |  ", fill="#666", font=fs)
     x += _tw(d, "  |  ", fs)
-    d.text((x, y), "CO₂: 10,6 мкм", fill="#e64a19", font=fs)
+    _draw_text(d, (x, y), "CO₂: 10,6 мкм", fill="#e64a19", font=fs)
     x += _tw(d, "CO₂: 10,6 мкм", fs)
-    d.text((x, y), "  |  ", fill="#666", font=fs)
+    _draw_text(d, (x, y), "  |  ", fill="#666", font=fs)
     x += _tw(d, "  |  ", fs)
-    d.text((x, y), "УФ стереолитография: ~355 нм", fill="#1565c0", font=fs)
-    d.text((40, 338), "Выбор диапазона = выбор механизма взаимодействия с материалом", fill="#555", font=fs)
+    _draw_text(d, (x, y), "УФ стереолитография: ~355 нм", fill="#1565c0", font=fs)
+    _draw_text(d, (40, 338), "Выбор диапазона = выбор механизма взаимодействия с материалом", fill="#555", font=fs)
     return img
 
 
@@ -324,18 +343,18 @@ def draw_two_mechanisms_pil():
     d = ImageDraw.Draw(img)
     fh, f, fs, fxs = _pil_font(13, True), _pil_font(11, True), _pil_font(9), _pil_font(8)
 
-    d.text((12, 6), "Два механизма взаимодействия фотона с веществом", fill="#333", font=fh)
+    _draw_text(d, (12, 6), "Два механизма взаимодействия фотона с веществом", fill="#333", font=fh)
 
     # ── Left: potential barrier along reaction coordinate ──
     d.rectangle([(12, 32), (300, 400)], outline="#1565c0", width=2)
-    d.text((22, 40), "Слева: фотохимический канал (УФ)", fill="#1565c0", font=f)
+    _draw_text(d, (22, 40), "Слева: фотохимический канал (УФ)", fill="#1565c0", font=f)
 
     # axes
     ox, oy = 45, 250
     d.line([(ox, oy), (280, oy)], fill="#666", width=1)  # x
     d.line([(ox, oy), (ox, 70)], fill="#666", width=1)   # y
-    d.text((255, 255), "координата\nреакции", fill="#666", font=fxs)
-    d.text((22, 68), "E", fill="#666", font=fs)
+    _draw_text(d, (255, 255), "координата\nреакции", fill="#666", font=fxs)
+    _draw_text(d, (22, 68), "E", fill="#666", font=fs)
 
     # barrier curve (ground → barrier → products)
     barrier = [
@@ -346,16 +365,16 @@ def draw_two_mechanisms_pil():
     d.line(barrier, fill="#1565c0", width=2)
     # E_act mark
     d.line([(ox + 5, oy - 145), (ox + 110, oy - 145)], fill="#90caf9", width=1)
-    d.text((ox + 8, oy - 162), "E_акт", fill="#1565c0", font=fxs)
-    d.text((ox + 20, oy - 18), "исходное", fill="#555", font=fxs)
-    d.text((ox + 185, oy - 38), "продукты", fill="#555", font=fxs)
+    _draw_text(d, (ox + 8, oy - 162), "E_акт", fill="#1565c0", font=fxs)
+    _draw_text(d, (ox + 20, oy - 18), "исходное", fill="#555", font=fxs)
+    _draw_text(d, (ox + 185, oy - 38), "продукты", fill="#555", font=fxs)
     # UV photon arrow over barrier
     d.line([(ox + 55, oy - 30), (ox + 105, oy - 155)], fill="#1565c0", width=2)
     d.polygon([(100, 100), (112, 88), (95, 90)], fill="#1565c0")
-    d.text((118, 78), "1 УФ-фотон", fill="#1565c0", font=fxs)
-    d.text((118, 92), "E_ph ≥ E_акт", fill="#1565c0", font=fxs)
+    _draw_text(d, (118, 78), "1 УФ-фотон", fill="#1565c0", font=fxs)
+    _draw_text(d, (118, 92), "E_ph ≥ E_акт", fill="#1565c0", font=fxs)
 
-    d.text((22, 275), "Смысл рисунка:", fill="#333", font=fs)
+    _draw_text(d, (22, 275), "Смысл рисунка:", fill="#333", font=fs)
     for i, line in enumerate([
         "ступенчатый (барьерный) профиль энергии",
         "вдоль координаты реакции;",
@@ -363,29 +382,29 @@ def draw_two_mechanisms_pil():
         "преодолеть E_акт → радикалы →",
         "полимеризация (стереолитография).",
     ]):
-        d.text((22, 292 + i * 14), line, fill="#555", font=fxs)
+        _draw_text(d, (22, 292 + i * 14), line, fill="#555", font=fxs)
 
     # ── Right: T(t) thermal accumulation ──
     d.rectangle([(312, 32), (608, 400)], outline="#e64a19", width=2)
-    d.text((322, 40), "Справа: тепловой канал (ИК)", fill="#e64a19", font=f)
+    _draw_text(d, (322, 40), "Справа: тепловой канал (ИК)", fill="#e64a19", font=f)
 
     rx, ry = 345, 250
     d.line([(rx, ry), (580, ry)], fill="#666", width=1)
     d.line([(rx, ry), (rx, 70)], fill="#666", width=1)
-    d.text((565, 255), "t", fill="#666", font=fs)
-    d.text((322, 68), "T", fill="#666", font=fs)
+    _draw_text(d, (565, 255), "t", fill="#666", font=fs)
+    _draw_text(d, (322, 68), "T", fill="#666", font=fs)
 
     # melting isotherm
     d.line([(rx, 130), (580, 130)], fill="#ef9a9a", width=1)
-    d.text((500, 112), "T_пл", fill="#c62828", font=fxs)
+    _draw_text(d, (500, 112), "T_пл", fill="#c62828", font=fxs)
 
     # rising T(t)
     pts = [(rx + 5, ry - 15), (rx + 40, ry - 35), (rx + 80, ry - 70),
            (rx + 120, ry - 110), (rx + 170, ry - 145), (rx + 220, ry - 165)]
     d.line(pts, fill="#e64a19", width=2)
-    d.text((rx + 90, ry - 20), "много ИК-фотонов", fill="#e64a19", font=fxs)
+    _draw_text(d, (rx + 90, ry - 20), "много ИК-фотонов", fill="#e64a19", font=fxs)
 
-    d.text((322, 275), "Смысл рисунка:", fill="#333", font=fs)
+    _draw_text(d, (322, 275), "Смысл рисунка:", fill="#333", font=fs)
     for i, line in enumerate([
         "зависимость температуры от времени T(t);",
         "слабые ИК-фотоны накапливают энергию",
@@ -393,13 +412,13 @@ def draw_two_mechanisms_pil():
         "расплав (селективное лазерное",
         "плавление, СЛП).",
     ]):
-        d.text((322, 292 + i * 14), line, fill="#555", font=fxs)
+        _draw_text(d, (322, 292 + i * 14), line, fill="#555", font=fxs)
     return img
 
 
 def _wrap_lines(d, text, font, max_w):
     """Простой перенос по словам под ширину ячейки."""
-    words = str(text).split()
+    words = _pil_safe(text).split()
     if not words:
         return [""]
     lines, cur = [], words[0]
@@ -504,10 +523,10 @@ def draw_absorption_scenarios_pil():
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
 
-    d.text((margin, 8), "A(λ) и сценарии: лазер → материал → результат", fill="#333", font=fh)
+    _draw_text(d, (margin, 8), "A(λ) и сценарии: лазер → материал → результат", fill="#333", font=fh)
 
     d.rectangle([(margin, title_h), (W - margin, title_h + formula_h - 8)], outline="#1565c0", width=2)
-    d.text(
+    _draw_text(d, 
         (margin + 10, title_h + 12),
         "A(λ) = P_поглощённая / P_падающая   (0…1 или 0…100%)",
         fill="#1565c0",
@@ -520,7 +539,7 @@ def draw_absorption_scenarios_pil():
         table_w - 20,
     )
     for i, line in enumerate(note_lines):
-        d.text((margin + 10, title_h + 44 + i * 20), line, fill="#555", font=f_note)
+        _draw_text(d, (margin + 10, title_h + 44 + i * 20), line, fill="#555", font=f_note)
 
     y0 = title_h + formula_h
     x = margin
@@ -529,7 +548,7 @@ def draw_absorption_scenarios_pil():
         hl = _wrap_lines(d, h, f_head, col_w[i] - 2 * pad)
         yy = y0 + max(4, (header_h - len(hl) * 20) // 2)
         for line in hl:
-            d.text((x + pad, yy), line, fill="#333", font=f_head)
+            _draw_text(d, (x + pad, yy), line, fill="#333", font=f_head)
             yy += 20
         x += col_w[i]
 
@@ -541,12 +560,12 @@ def draw_absorption_scenarios_pil():
             d.rectangle([(x, y), (x + col_w[ci], y + rh)], outline="#90a4ae", width=1)
             yy = y + max(6, (rh - len(lines) * line_h) // 2)
             for line in lines:
-                d.text((x + pad, yy), line, fill=color, font=font)
+                _draw_text(d, (x + pad, yy), line, fill=color, font=font)
                 yy += line_h
             x += col_w[ci]
         y += rh
 
-    d.text(
+    _draw_text(d, 
         (margin, H - 24),
         "Опорная таблица: четыре сценария взаимодействия лазерного излучения с материалом",
         fill="#555",
@@ -566,28 +585,28 @@ def draw_laser_choice_pil():
     d = ImageDraw.Draw(img)
     fh, f, fs = _pil_font(13, True), _pil_font(11), _pil_font(9)
 
-    d.text((12, 6), "Выбор лазера и обход проблемы алюминия", fill="#333", font=fh)
+    _draw_text(d, (12, 6), "Выбор лазера и обход проблемы алюминия", fill="#333", font=fh)
 
     # СЛП / волоконный ИК — красный; стереолитография / УФ — синий
     d.rectangle([(15, 40), (280, 200)], outline="#e64a19", width=2)
-    d.text((25, 50), "СЛП (металлы)", fill="#e64a19", font=f)
-    d.text((25, 80), "Волоконный ~1 мкм", fill="#e64a19", font=fs)
-    d.text((25, 105), "— A достаточно для Fe/Ti/Ni", fill="#666", font=fs)
-    d.text((25, 128), "— M² ~ 1,2–1,5 (качество пучка)", fill="#666", font=fs)
-    d.text((25, 151), "— волокно, компактность", fill="#666", font=fs)
+    _draw_text(d, (25, 50), "СЛП (металлы)", fill="#e64a19", font=f)
+    _draw_text(d, (25, 80), "Волоконный ~1 мкм", fill="#e64a19", font=fs)
+    _draw_text(d, (25, 105), "— A достаточно для Fe/Ti/Ni", fill="#666", font=fs)
+    _draw_text(d, (25, 128), "— M² ~ 1,2–1,5 (качество пучка)", fill="#666", font=fs)
+    _draw_text(d, (25, 151), "— волокно, компактность", fill="#666", font=fs)
 
     d.rectangle([(300, 40), (565, 200)], outline="#1565c0", width=2)
-    d.text((310, 50), "стереолитография (полимеры)", fill="#1565c0", font=f)
-    d.text((310, 80), "УФ ~355 нм", fill="#1565c0", font=fs)
-    d.text((310, 105), "— фотоинициация", fill="#666", font=fs)
-    d.text((310, 128), "— не нагрев, а химия", fill="#666", font=fs)
+    _draw_text(d, (310, 50), "стереолитография (полимеры)", fill="#1565c0", font=f)
+    _draw_text(d, (310, 80), "УФ ~355 нм", fill="#1565c0", font=fs)
+    _draw_text(d, (310, 105), "— фотоинициация", fill="#666", font=fs)
+    _draw_text(d, (310, 128), "— не нагрев, а химия", fill="#666", font=fs)
 
     d.rectangle([(15, 220), (565, 380)], outline="#bf360c", width=2)
-    d.text((25, 230), "Алюминий при 1 мкм: низкое A + высокая теплопроводность", fill="#bf360c", font=f)
-    d.text((25, 265), "1) Зелёный лазер 515–532 нм (выше A)", fill="#333", font=fs)
-    d.text((25, 290), "2) Подогрев платформы 150–200 °C", fill="#333", font=fs)
-    d.text((25, 315), "3) Выше плотность мощности", fill="#333", font=fs)
-    d.text((25, 340), "4) Ниже скорость сканирования", fill="#333", font=fs)
+    _draw_text(d, (25, 230), "Алюминий при 1 мкм: низкое A + высокая теплопроводность", fill="#bf360c", font=f)
+    _draw_text(d, (25, 265), "1) Зелёный лазер 515–532 нм (выше A)", fill="#333", font=fs)
+    _draw_text(d, (25, 290), "2) Подогрев платформы 150–200 °C", fill="#333", font=fs)
+    _draw_text(d, (25, 315), "3) Выше плотность мощности", fill="#333", font=fs)
+    _draw_text(d, (25, 340), "4) Ниже скорость сканирования", fill="#333", font=fs)
     return img
 
 
@@ -898,7 +917,7 @@ def build_pptx():
                 "УФ < 380 нм — фотохимия",
                 "Видимый 380–700 нм",
                 "ИК > 700 нм — тепловой канал",
-                "Волокно ~1070 | зелёный 515–532 | CO₂ 10,6 мкм | стереолитография ~355",
+                "Волокно ~1070 | зелёный 515–532 | CO2 10,6 мкм | стереолитография ~355",
             ], 1.5, 1.55, 5.5, 14)),
         ]),
         (draw_two_mechanisms_pil, [
@@ -916,11 +935,11 @@ def build_pptx():
             ("bullets", ([
                 "A(λ) = P_погл / P_пад",
                 "Металлы: отражение",
-                "Органика: резонанс (CO₂)",
+                "Органика: резонанс (CO2)",
                 "УФ×сталь — плазма",
                 "Волокно×сталь — СЛП",
-                "CO₂×органика — резка",
-                "CO₂×сталь — высокое отражение",
+                "CO2×органика — резка",
+                "CO2×сталь — высокое отражение",
             ], 0.35, 1.45, 3.5, 13)),
         ], {"left": 4.0, "top": 1.25, "width": 9.0}),
         (draw_laser_choice_pil, [
